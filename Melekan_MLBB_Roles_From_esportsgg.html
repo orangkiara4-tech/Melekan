@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mobile Legend RNG</title>
+<style>
+:root{--bg:#f6f5fb;--panel:#fff;--ink:#25223b;--muted:#89869f;--line:#e7e3f1;--purple:#8054e8;--purple2:#5f39c6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.app{max-width:480px;margin:0 auto;padding:15px 14px 28px}
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 0 15px}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--muted)}
+.logo{font-size:25px;font-weight:950;letter-spacing:-.8px}.logo span{color:var(--purple)}
+.counter{text-align:right}.counter small{display:block;color:var(--muted);font-size:11px}.counter strong{font-size:21px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 5px 18px #30205c08}
+.section-title{font-size:11px;font-weight:900;letter-spacing:1px;color:var(--muted);margin-bottom:9px}
+.result{min-height:172px;border-radius:14px;background:linear-gradient(180deg,#fbfaff,#f4efff);border:1px dashed #d9cffa;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;position:relative;overflow:hidden}
+.reveal{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%}
+.result-photo{display:block;width:105px;height:105px;object-fit:cover;border-radius:13px;margin:0 auto 8px;border:2px solid #fff;box-shadow:0 5px 18px #5c39a52a}
+.result-placeholder{width:82px;height:82px;border-radius:14px;background:#e9e1ff;display:flex;align-items:center;justify-content:center;font-size:35px;color:var(--purple);margin:0 auto 8px}
+.result-name{font-size:23px;font-weight:900;line-height:1.15}.result-sub{font-size:12px;color:var(--muted);margin-top:5px}
+.rarity-pill{display:block;width:max-content;margin:0 auto 8px;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:900}
+button{font:inherit;cursor:pointer;border:0}
+.summon{width:100%;margin-top:10px;padding:14px;border-radius:13px;background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;font-weight:900;letter-spacing:.4px;box-shadow:0 6px 18px #8054e83b;animation:pulse 2.1s infinite}
+.summon:active{transform:scale(.98)}
+.summon{position:relative;z-index:2;pointer-events:auto;cursor:pointer}
+.summon:disabled{cursor:not-allowed}
+@keyframes pulse{0%,100%{box-shadow:0 6px 18px #8054e830}50%{box-shadow:0 6px 25px #8054e875}}
+.note{text-align:center;font-size:11px;color:var(--muted);margin-top:8px}
+.rates{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;font-size:13px}
+.rate{display:flex;justify-content:space-between;gap:5px}.rate b{font-variant-numeric:tabular-nums}
+.r-common{color:#8b91a0}.r-rare{color:#2589d9}.r-epic{color:#9358d5}.r-legendary{color:#c67a20}.r-mythic{color:#dc438d}.r-secret{color:#a68b00}
+.luck-box{margin-top:14px;padding:11px;border-radius:12px;background:#faf8ff;border:1px solid #e9e1fb}
+.luck-head{display:flex;align-items:center;justify-content:space-between;color:#7048c9;font-size:12px}
+.luck-head b{font-size:16px}
+.luck-track{height:7px;background:#e8e0f7;border-radius:20px;overflow:hidden;margin:8px 0}
+#luckFill{height:100%;width:0;background:linear-gradient(90deg,#a78bfa,#8054e8);border-radius:20px;transition:width .35s ease}
+.luck-description{font-size:10px;line-height:1.4;color:var(--muted)}
+.luck-milestones{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.luck-chip{font-size:9px;font-weight:800;padding:4px 6px;border-radius:20px;background:#eee9fb;color:#796b9c}
+.luck-chip.active{background:#8054e8;color:#fff}
+
+.collection-progress{margin:0 0 12px;padding:13px 14px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 18px #30205c08}
+.collection-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:850;margin-bottom:8px}
+.collection-top span{color:var(--purple);font-variant-numeric:tabular-nums}
+.collection-track{height:9px;background:#eeeaf7;border-radius:20px;overflow:hidden}
+#collectionFill{height:100%;width:0;background:linear-gradient(90deg,#8054e8,#c18bff);border-radius:20px;transition:width .3s ease}
+.collection-caption{font-size:10px;color:var(--muted);margin-top:7px}
+.card-status{font-size:9px;color:var(--muted);margin:5px 0;font-weight:700}
+
+.index-btn{width:100%;border-radius:13px;background:#eee9fb;color:#5e43a2;padding:13px;font-weight:900;margin-bottom:12px}
+.index-area{display:none}.index-area.open{display:block}
+.filters{display:flex;gap:6px;overflow:auto;padding:1px 0 9px}
+.filter{white-space:nowrap;background:#f0eef7;color:#6c6686;padding:7px 10px;border-radius:30px;font-size:11px;font-weight:800}
+.filter.active{background:#8054e8;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:7px;text-align:center;min-width:0;animation:pop .3s ease both}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+.card.locked{opacity:.66;background:#faf9fc}
+.card-image{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:9px;background:linear-gradient(135deg,#f0ecfb,#e5e0f4);display:flex;align-items:center;justify-content:center;color:#a39abf;font-size:28px;overflow:hidden}
+.card-image img{width:100%;height:100%;object-fit:cover}
+.card-rarity{font-size:9px;font-weight:900;letter-spacing:.4px;margin:7px 0 3px}
+.card-role{font-size:10px;color:#c7b5e9;margin-top:3px;line-height:1.2}.card-name{font-size:11px;font-weight:800;line-height:1.2;min-height:27px;overflow-wrap:anywhere}
+.card-status{font-size:9px;color:var(--muted);margin:5px 0}
+.empty{grid-column:1/-1;text-align:center;padding:24px 10px;color:var(--muted);font-size:13px}
+.footer{text-align:center;color:#aaa5bd;font-size:10px;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#28223e;color:#fff;padding:10px 15px;border-radius:30px;font-size:12px;box-shadow:0 5px 20px #0002;display:none;z-index:10;max-width:90vw}
+.spark{position:absolute;pointer-events:none;font-size:20px;animation:spark .8s ease-out forwards}
+@keyframes spark{0%{opacity:0;transform:translate(0,0) scale(.5)}25%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.4) rotate(55deg)}}
+
+.formation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.formation-slot{display:flex;flex-direction:column;gap:6px;background:#faf8ff;border:1px solid var(--line);border-radius:11px;padding:8px;min-width:0}
+.formation-slot span{font-size:9px;font-weight:900;color:#6f54b6;text-align:center}
+.formation-slot select{width:100%;min-width:0;border:1px solid #ddd5f2;border-radius:8px;padding:8px 4px;background:#fff;color:var(--ink);font-size:10px;font-weight:700}
+.quick-equip{background:linear-gradient(135deg,#3b9b7a,#21785d)!important;margin-top:8px}
+.team-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
+.team-mini{border:1px solid var(--line);background:#fbfaff;border-radius:10px;padding:7px;text-align:center;min-width:0}
+.team-mini strong{display:block;font-size:10px;overflow-wrap:anywhere}
+.team-mini small{display:block;font-size:9px;color:var(--muted);margin-top:3px}
+.divider-line{height:1px;background:var(--line);margin:16px 0}
+.combat-board{margin-top:12px;border:1px solid #e7e0f4;border-radius:14px;padding:10px;background:linear-gradient(180deg,#fcfbff,#f6f1ff)}
+.combat-label{font-size:9px;font-weight:900;letter-spacing:.8px;color:#82769f;margin:3px 0 7px}
+.combat-enemies,.combat-players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.combat-unit{border:1px solid #e5def2;border-radius:10px;background:#fff;padding:7px 5px;text-align:center;min-width:0;color:var(--ink)}
+.combat-unit.target{border:2px solid #df684d;background:#fff4f0}
+.combat-unit.active{border:2px solid #8054e8;background:#f3edff}
+.combat-unit.dead{opacity:.4;filter:grayscale(1)}
+.combat-unit strong{display:block;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+ .combat-unit strong.unit-name{display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;min-height:30px}
+ .unit-name .unit-label{flex:1;min-width:0;overflow-wrap:anywhere}
+ .unit-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;object-fit:cover;border:2px solid #d8c8f5;background:#f0eafa;display:block}
+ .enemy-avatar{display:flex;align-items:center;justify-content:center;font-size:18px;border-color:#e8b8ac;background:#fff0eb}
+
+.combat-unit small{display:block;font-size:9px;color:var(--muted);margin:3px 0}
+.hp-track{height:6px;border-radius:10px;background:#eeeaf4;overflow:hidden;margin-top:5px}
+.hp-fill{height:100%;background:linear-gradient(90deg,#54bd86,#2b9a66);transition:width .25s}
+.enemy-unit{width:100%;cursor:pointer}
+.turn-indicator{margin:10px 0;padding:8px;border-radius:9px;background:#eae2ff;color:#6543b3;text-align:center;font-size:11px;font-weight:900}
+.combat-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.action-btn{padding:11px 5px;border-radius:10px;background:#8054e8;color:#fff;font-size:11px;font-weight:900}
+.action-btn.skill{background:#b94ec9}
+.action-btn.defend{background:#4189bd}
+.action-btn:disabled{opacity:.4;cursor:not-allowed}
+.combat-log{margin-top:9px;min-height:54px;max-height:120px;overflow:auto;padding:8px;border-radius:9px;background:#28223e;color:#f6f0ff;font-size:10px;line-height:1.5}
+.combat-log div+div{margin-top:3px}
+
+
+/* Battle feel: motion, impact and damage feedback */
+.combat-unit{position:relative;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.combat-unit.attacking{animation:unitLunge .34s ease-in-out;z-index:2}
+.combat-unit.taking-hit{animation:unitHit .34s ease-in-out}
+.combat-unit.skill-flash{animation:skillFlash .52s ease-in-out;z-index:3}
+.combat-unit.defending{box-shadow:0 0 0 3px #78bce9,0 0 18px #78bce9;background:#eef9ff}
+.floating-damage{position:absolute;left:50%;top:0;transform:translateX(-50%);pointer-events:none;font-weight:1000;font-size:20px;color:#f04e48;text-shadow:0 2px 0 #fff,0 0 8px #fff;white-space:nowrap;z-index:9;animation:damageFloat .85s ease-out forwards}
+.floating-damage.critical{font-size:25px;color:#ff9d22}
+.floating-damage.heal{color:#24a96b}
+.combat-unit.target{box-shadow:0 0 0 2px #ff947b,0 0 14px #ffb39f}
+.hp-fill{transition:width .48s cubic-bezier(.2,.8,.2,1)}
+@keyframes unitLunge{0%,100%{transform:translateX(0) scale(1)}45%{transform:translateX(10px) scale(1.06)}}
+@keyframes unitHit{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+@keyframes skillFlash{0%{filter:brightness(1)}35%{filter:brightness(1.8) saturate(1.5);box-shadow:0 0 20px #b98cff}100%{filter:brightness(1)}}
+@keyframes damageFloat{0%{opacity:0;top:4px;transform:translateX(-50%) scale(.7)}20%{opacity:1;transform:translateX(-50%) scale(1.15)}100%{opacity:0;top:-34px;transform:translateX(-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.combat-unit,.hp-fill{animation:none!important;transition:none!important}.floating-damage{animation:none!important;opacity:1}}
+
+@media(max-width:360px){.app{padding:12px 10px}.logo{font-size:22px}.panel{padding:11px}.card-name{font-size:10px}}
+
+
+.battle-status{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:12px}
+.daily-quest{background:#f8f5ff;border:1px solid #e7defd;border-radius:13px;padding:11px;margin:0 0 12px}
+.daily-quest-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px}
+.daily-quest .note{margin:6px 0}
+.daily-quest button{width:100%;border:0;border-radius:10px;padding:10px;font-weight:800;background:#8054e8;color:white}
+.daily-quest button:disabled{opacity:.45}
+@media(max-width:390px){.battle-status{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.battle-status>div{background:#f7f4ff;border-radius:10px;padding:9px;text-align:center}
+.battle-status small{display:block;color:var(--muted);font-size:9px;font-weight:800}
+.battle-status strong{display:block;font-size:18px;margin-top:3px}
+.npc-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fbfaff}
+.npc-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:12px;background:#eee8ff;font-size:26px}
+.result.multi-result{display:block;text-align:left}
+.multi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.multi-item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;min-width:0}
+.multi-item .result-photo{width:65px;height:65px}
+.multi-item .rarity-pill{font-size:9px;margin-bottom:5px}
+.multi-item .result-name{font-size:12px;overflow-wrap:anywhere}
+.multi-item .result-sub{font-size:10px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div><div class="eyebrow">MOBILE LEGEND HERO RNG</div><div class="logo">MOBILE <span>LEGEND RNG</span></div></div>
+  <div class="counter"><small>INDEX</small><strong><span id="ownedCount">0</span><span style="color:#aaa;font-size:13px"> / 318</span></strong></div>
+</header>
+
+<section class="panel">
+  <div class="section-title">SUMMON RESULT</div>
+  <div class="result" id="result">
+    <div><div class="result-placeholder">✦</div><div class="result-name">Ready to Summon</div><div class="result-sub">Tekan tombol di bawah</div></div>
+  </div>
+  <button class="summon" id="summonBtn" onclick="window.mlrngSummon && window.mlrngSummon(1)">✦ SUMMON ×1 · 100 GOLD / 1 TIKET</button>
+  <button class="summon" id="summon10Btn" onclick="window.mlrngSummon && window.mlrngSummon(10)" style="background:linear-gradient(135deg,#30254f,#58418c);animation:none">✦ SUMMON ×10 · 900 GOLD / 10 TIKET</button>
+  <div class="note" id="ticketNote">Gunakan Gold atau tiket. Mulai dengan 1 hero Common gratis. Gold dan tiket awal tetap 0; dapatkan Gold dari battle.</div>
+</section>
+
+<section class="panel" id="battlePanel">
+  <div class="section-title">TEAM FORMATION</div>
+  <div class="battle-status">
+    <div><small>LEVEL NPC</small><strong id="npcLevel">1</strong></div>
+    <div><small>GOLD</small><strong id="goldCount">0</strong></div>
+    <div><small>TIKET</small><strong id="ticketCount">0</strong></div>
+    <div><small>WIN / LOSE</small><strong><span id="winCount">0</span> / <span id="loseCount">0</span></strong></div>
+  </div>
+  <div class="daily-quest">
+    <div class="daily-quest-head"><span>📜 QUEST HARIAN</span><span id="dailyQuestProgress">0 / 3 MENANG</span></div>
+    <div class="note" id="dailyQuestNote">Menangkan 3 battle hari ini untuk hadiah 200 Gold + 1 tiket.</div>
+    <button id="claimDailyQuestBtn" disabled>🎁 CLAIM REWARD · 200 GOLD + 1 TIKET</button>
+  </div>
+  <div class="formation-grid">
+    <label class="formation-slot"><span>🛡️ FRONT</span><select id="teamSlot0"><option value="">— Kosong —</option></select></label>
+    <label class="formation-slot"><span>⚔️ MIDDLE</span><select id="teamSlot1"><option value="">— Kosong —</option></select></label>
+    <label class="formation-slot"><span>🏹 BACK</span><select id="teamSlot2"><option value="">— Kosong —</option></select></label>
+  </div>
+  <button class="summon quick-equip" id="quickEquipBtn" style="animation:none">⚡ QUICK EQUIP · KARTU TERBAIK</button>
+  <div class="note" id="teamNote">Pilih hingga 3 kartu milikmu. Formasi depan akan menerima serangan lebih dulu.</div>
+  <div class="team-preview" id="teamPreview"></div>
+  <div class="divider-line"></div>
+  <div class="section-title">TURN-BASED ARENA</div>
+  <div class="level-select-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)">
+    <label for="battleLevelSelect" style="font-weight:800">Pilih Level</label>
+    <select id="battleLevelSelect" style="max-width:150px;min-width:110px"><option value="1">Level 1</option></select>
+  </div>
+  <div class="npc-card">
+    <div class="npc-icon">⚔️</div>
+    <div><strong id="npcName">NPC Training Slime</strong><div class="note" id="npcStats">Pilih tim lalu mulai battle</div></div>
+  </div>
+  <div class="combat-board" id="combatBoard" style="display:none">
+    <div class="combat-label">TIM MUSUH · TAP TARGET</div>
+    <div class="combat-enemies" id="enemyTeam"></div>
+    <div class="combat-label">TIM KAMU</div>
+    <div class="combat-players" id="playerTeam"></div>
+    <div class="turn-indicator" id="turnIndicator">Giliran pemain</div>
+    <div class="combat-actions">
+      <button class="action-btn" id="attackAction">⚔️ Attack</button>
+      <button class="action-btn skill" id="skillAction">✨ Skill</button>
+      <button class="action-btn defend" id="defendAction">🛡️ Defend</button>
+    </div>
+    <div class="combat-log" id="combatLog">Battle dimulai!</div>
+  </div>
+  <button class="summon" id="battleBtn" style="background:linear-gradient(135deg,#db6b38,#a43d32);animation:none">⚔️ MULAI BATTLE</button>
+  <div class="note" id="battleMessage">Menang battle untuk mendapat +1 tiket summon.</div>
+</section>
+
+<section class="panel">
+  <div class="section-title">DROP RATE <span style="font-weight:600;letter-spacing:0">(berubah sesuai Luck)</span></div>
+  <div class="rates">
+    <div class="rate"><span class="r-common">Common</span><b id="rateCommon">60.00%</b></div>
+    <div class="rate"><span class="r-rare">Rare</span><b id="rateRare">25.00%</b></div>
+    <div class="rate"><span class="r-epic">Epic</span><b id="rateEpic">10.00%</b></div>
+    <div class="rate"><span class="r-legendary">Legendary</span><b id="rateLegendary">4.00%</b></div>
+    <div class="rate"><span class="r-mythic">Mythic</span><b id="rateMythic">0.90%</b></div>
+    <div class="rate"><span class="r-secret">Secret</span><b id="rateSecret">0.10%</b></div>
+  </div>
+  <div class="luck-box" id="luckBox">
+    <div class="luck-head"><strong>✦ LUCK</strong><b id="luckValue">+0%</b></div>
+    <div class="luck-track"><div id="luckFill"></div></div>
+    <div class="luck-description" id="luckDescription">Kumpulkan 5 kartu unik dalam satu tier untuk mendapat +5% Luck.</div>
+    <div class="luck-milestones" id="luckMilestones"></div>
+  </div>
+</section>
+
+<section class="collection-progress">
+  <div class="collection-top"><strong>COLLECTION PROGRESS</strong><span id="collectionText">0 / 318 (0%)</span></div>
+  <div class="collection-track"><div id="collectionFill"></div></div>
+  <div class="collection-caption">Koleksi unik yang sudah kamu dapatkan</div>
+</section>
+
+<button class="index-btn" id="indexBtn">▦ INDEX <span id="indexCount">(0/318)</span></button>
+
+<section class="index-area" id="indexArea">
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <strong>Character Index</strong><span style="font-size:11px;color:var(--muted)">Pilih tier</span>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="cardGrid"></div>
+  </section>
+</section>
+<div class="footer">Mobile Legend RNG · Foto karakter disiapkan oleh pembuat game.</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+const baseNames = ['Layla','Miya','Freya','Eudora','Nana','Angela','Zhuxin','Kadita','Hirara','Selena','Alice','Aurora','Beatrix','Benedetta','Carmilla','Chang\'e','Cici','Edith','Esmeralda','Fanny','Floryn','Guinevere','Hanabi','Hilda','Irithel','Ixia','Joy','Kagura','Kalea','Karina','Karrie','Kimmy','Lesley','Lolita','Lunox','Luo Yi','Lylia','Masha','Mathilda','Melissa','Natalia','Novaria','Obsidia','Odette','Pharsa','Rafaela','Ruby','Silvanna','Valentina','Vexana','Wanwan','Yve','Zetian'];
+const tiers = [
+  {name:'Common',suffix:'',color:'#8b91a0',weight:600,chance:'3/5'},
+  {name:'Rare',suffix:' Rare',color:'#2589d9',weight:250,chance:'1/4'},
+  {name:'Epic',suffix:' Epic',color:'#9358d5',weight:100,chance:'1/10'},
+  {name:'Legendary',suffix:' Legend',color:'#c67a20',weight:40,chance:'1/25'},
+  {name:'Mythic',suffix:' Maid',color:'#dc438d',weight:9,chance:'9/1000'},
+  {name:'Secret',suffix:' Pantai',color:'#a68b00',weight:1,chance:'1/1000'}
+];
+const all = tiers.flatMap(t => baseNames.map((base,i)=>({
+  id:t.name+'-'+i,name:base+t.suffix,rarity:t.name,color:t.color,weight:t.weight,chance:t.chance,
+  imagePath:'images/'+base.toLowerCase()+'-'+t.name.toLowerCase()+'.jpg'
+})));
+const owned = new Set();
+const duplicateCounts = {};
+let activeTier = 'All';
+let lastResult = null;
+const $ = id => document.getElementById(id);
+const grid=$('cardGrid'), filters=$('filters'), result=$('result');
+
+function toast(message){
+ const el=$('toast');el.textContent=message;el.style.display='block';
+ clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',2200);
+}
+function updateCount(){
+ const percent=Math.round(owned.size/all.length*100);
+ $('ownedCount').textContent=owned.size;
+ document.querySelector('.counter strong span[style]').textContent=' / '+all.length;
+ $('indexCount').textContent='('+owned.size+'/'+all.length+')';
+ $('collectionText').textContent=owned.size+' / '+all.length+' ('+percent+'%)';
+ $('collectionFill').style.width=percent+'%';
+}
+function ownedCountForTier(tierName){
+ return all.filter(c=>c.rarity===tierName&&owned.has(c.id)).length;
+}
+function getLuckPercent(){
+ return Math.floor(owned.size/5)*5;
+}
+function getAdjustedWeights(){
+ const luck=getLuckPercent()/100;
+ const commonBase=600;
+ const boost=1+luck;
+ return {
+  Common:commonBase,
+  Rare:250*boost,
+  Epic:100*boost,
+  Legendary:40*boost,
+  Mythic:9*boost,
+  Secret:1*boost
+ };
+}
+function updateLuckUI(){
+ const luck=getLuckPercent();
+ const progress=owned.size%5;
+ $('luckValue').textContent='+'+luck+'%';
+ $('luckFill').style.width=(progress/5*100)+'%';
+ $('luckDescription').textContent='Setiap 5 kartu unik yang kamu koleksi dari tier mana pun memberi +5% Luck. Luck meningkatkan peluang rarity tinggi; tidak ada batas maksimum Luck.';
+ const milestone=$('luckMilestones');
+ milestone.innerHTML='';
+ const chip=document.createElement('span');
+ chip.className='luck-chip'+(progress===0&&owned.size>0?' active':'');
+ chip.textContent=progress+'/5 kartu menuju +5% Luck berikutnya';
+ milestone.appendChild(chip);
+ updateRatesUI();
+}
+function updateRatesUI(){
+ const weights=getAdjustedWeights();
+ const total=Object.values(weights).reduce((a,b)=>a+b,0);
+ const ids={Common:'rateCommon',Rare:'rateRare',Epic:'rateEpic',Legendary:'rateLegendary',Mythic:'rateMythic',Secret:'rateSecret'};
+ Object.entries(weights).forEach(([name,weight])=>{
+  $(ids[name]).textContent=(weight/total*100).toFixed(weight<2?3:2)+'%';
+ });
+}
+function showPhoto(card,container){
+ const img=document.createElement('img');
+ img.src=card.imagePath;
+ img.alt=card.name;
+ img.onerror=()=>{container.textContent='✦';};
+ container.appendChild(img);
+}
+function renderFilters(){
+ filters.innerHTML='';
+ ['All',...tiers.map(t=>t.name)].forEach(name=>{
+  const b=document.createElement('button');b.className='filter'+(activeTier===name?' active':'');b.textContent=name;
+  b.addEventListener('click',()=>{activeTier=name;renderFilters();renderCards();});
+  filters.appendChild(b);
+ });
+}
+function renderCards(){
+ grid.innerHTML='';
+ const list=all.filter(c=>(activeTier==='All'||c.rarity===activeTier)&&owned.has(c.id));
+ if(!list.length){grid.innerHTML='<div class="empty">Belum ada character di tier ini.<br>Summon untuk mengisi Index!</div>';return;}
+ list.forEach((c,i)=>{
+  const card=document.createElement('div');card.className='card';card.style.animationDelay=(i*25)+'ms';
+  const image=document.createElement('div');image.className='card-image';showPhoto(c,image);
+  const rarity=document.createElement('div');rarity.className='card-rarity';rarity.style.color=c.color;rarity.textContent=c.rarity.toUpperCase();
+  const name=document.createElement('div');name.className='card-name';name.textContent=c.name;
+  const role=document.createElement('div');role.className='card-role';role.textContent=roleIcon(cardRole(c))+' '+cardRole(c);
+  const status=document.createElement('div');status.className='card-status';status.textContent='DIDAPAT ×'+(duplicateCounts[c.id]||1);
+  card.append(image,rarity,name,role,status);grid.appendChild(card);
+ });
+}
+function renderResults(cards,duplicates){
+ result.innerHTML='';
+ result.classList.toggle('multi-result',cards.length>1);
+ if(cards.length===1){
+  const c=cards[0],isDuplicate=duplicates[0];
+  const wrap=document.createElement('div');wrap.className='reveal';
+  const rarity=document.createElement('div');rarity.className='rarity-pill';
+  rarity.style.cssText='background:#f2edff;color:'+c.color+';';rarity.textContent=c.rarity.toUpperCase();
+  const photo=document.createElement('img');photo.className='result-photo';photo.src=c.imagePath;photo.alt=c.name;
+  photo.onerror=()=>{photo.style.display='none';};
+  const name=document.createElement('div');name.className='result-name';name.textContent=c.name;
+  const sub=document.createElement('div');sub.className='result-sub';
+  sub.textContent=isDuplicate?'Duplicate · Total didapat ×'+(duplicateCounts[c.id]||1):'Character baru! Total didapat ×1';
+  wrap.append(rarity,photo,name,sub);result.appendChild(wrap);
+ }else{
+  const heading=document.createElement('div');heading.className='section-title';heading.textContent='HASIL 10× SUMMON';result.appendChild(heading);
+  const list=document.createElement('div');list.className='multi-grid';
+  cards.forEach((c,i)=>{
+   const item=document.createElement('div');item.className='multi-item';
+   const rarity=document.createElement('div');rarity.className='rarity-pill';rarity.style.cssText='background:#f2edff;color:'+c.color+';';rarity.textContent=c.rarity.toUpperCase();
+   const photo=document.createElement('img');photo.className='result-photo';photo.src=c.imagePath;photo.alt=c.name;photo.onerror=()=>photo.style.display='none';
+   const name=document.createElement('div');name.className='result-name';name.textContent=c.name;
+   const sub=document.createElement('div');sub.className='result-sub';sub.textContent=duplicates[i]?'Duplicate ×'+(duplicateCounts[c.id]||1):'NEW';
+   item.append(rarity,photo,name,sub);list.appendChild(item);
+  });
+  result.appendChild(list);
+ }
+ cards.forEach(c=>{if(['Mythic','Secret','Legendary'].includes(c.rarity))sparks(c.color);});
+}
+function sparks(color){
+ for(let i=0;i<12;i++){
+  const s=document.createElement('span');s.className='spark';s.textContent='✦';s.style.color=color;
+  s.style.left=(40+Math.random()*20)+'%';s.style.top='50%';
+  s.style.setProperty('--dx',(Math.random()*180-90)+'px');s.style.setProperty('--dy',(Math.random()*120-60)+'px');
+  result.appendChild(s);setTimeout(()=>s.remove(),850);
+ }
+}
+let tickets=0, gold=0, freeSummonUsed=false, npcLevel=1, selectedBattleLevel=1, wins=0, losses=0;
+let dailyWins=0, dailyQuestClaimed=false, dailyFirstWinTicket=false, dailyDateKey='';
+function localDayKey(){
+ const d=new Date();
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function resetDailyIfNeeded(){
+ const today=localDayKey();
+ if(dailyDateKey!==today){
+  dailyDateKey=today;dailyWins=0;dailyQuestClaimed=false;dailyFirstWinTicket=false;
+ }
+}
+const rarityStats={
+ Common:{hp:100,atk:10},Rare:{hp:150,atk:18},Epic:{hp:220,atk:30},
+ Legendary:{hp:350,atk:50},Mythic:{hp:500,atk:80},Secret:{hp:800,atk:120}
+};
+function saveGame(){
+ try{
+  resetDailyIfNeeded();
+  localStorage.setItem('mlrng_tickets',String(tickets));
+  localStorage.setItem('mlrng_gold',String(gold));
+  localStorage.setItem('mlrng_free_used',freeSummonUsed?'1':'0');
+  localStorage.setItem('mlrng_npc_level',String(npcLevel));
+  localStorage.setItem('mlrng_wins',String(wins));
+  localStorage.setItem('mlrng_losses',String(losses));
+  localStorage.setItem('mlrng_daily_date',dailyDateKey);
+  localStorage.setItem('mlrng_daily_wins',String(dailyWins));
+  localStorage.setItem('mlrng_daily_quest_claimed',dailyQuestClaimed?'1':'0');
+  localStorage.setItem('mlrng_daily_first_ticket',dailyFirstWinTicket?'1':'0');
+  localStorage.setItem('mlrng_team',JSON.stringify(teamSlots));
+  all.forEach(c=>{
+   if(owned.has(c.id))localStorage.setItem('mv_owned_'+c.id,'1');
+   if(duplicateCounts[c.id])localStorage.setItem('mv_count_'+c.id,String(duplicateCounts[c.id]));
+  });
+ }catch(e){}
+}
+const roleByHero={
+ 'Layla': 'Marksman',
+ 'Miya': 'Marksman',
+ 'Freya': 'Fighter',
+ 'Eudora': 'Mage',
+ 'Nana': 'Mage',
+ 'Angela': 'Support',
+ 'Zhuxin': 'Mage',
+ 'Kadita': 'Mage/Assassin',
+ 'Hirara': 'Assassin',
+ 'Selena': 'Assassin/Mage',
+ 'Alice': 'Tank',
+ 'Aurora': 'Mage',
+ 'Beatrix': 'Marksman',
+ 'Benedetta': 'Assassin/Fighter',
+ 'Carmilla': 'Support/Tank',
+ "Chang'e": 'Mage',
+ 'Cici': 'Fighter',
+ 'Edith': 'Tank/Marksman',
+ 'Esmeralda': 'Tank/Mage',
+ 'Fanny': 'Assassin',
+ 'Floryn': 'Support',
+ 'Guinevere': 'Fighter',
+ 'Hanabi': 'Marksman',
+ 'Hilda': 'Fighter/Tank',
+ 'Irithel': 'Marksman',
+ 'Ixia': 'Marksman',
+ 'Joy': 'Assassin',
+ 'Kagura': 'Mage',
+ 'Kalea': 'Support/Fighter',
+ 'Karina': 'Assassin',
+ 'Karrie': 'Marksman',
+ 'Kimmy': 'Marksman/Mage',
+ 'Lesley': 'Marksman/Assassin',
+ 'Lolita': 'Support/Tank',
+ 'Lunox': 'Mage',
+ 'Luo Yi': 'Mage',
+ 'Lylia': 'Mage',
+ 'Masha': 'Fighter/Tank',
+ 'Mathilda': 'Support/Assassin',
+ 'Melissa': 'Marksman',
+ 'Natalia': 'Assassin',
+ 'Novaria': 'Mage',
+ 'Obsidia': 'Marksman',
+ 'Odette': 'Mage',
+ 'Pharsa': 'Mage',
+ 'Rafaela': 'Support',
+ 'Ruby': 'Fighter',
+ 'Silvanna': 'Fighter',
+ 'Valentina': 'Mage',
+ 'Vexana': 'Mage',
+ 'Wanwan': 'Marksman',
+ 'Yve': 'Mage',
+ 'Zetian': 'Mage'
+};
+const roleIcons={Tank:'🛡️',Fighter:'⚔️',Mage:'🔮',Marksman:'🏹',Support:'💚',Assassin:'🗡️'};
+const teamSlots=[null,null,null];
+let battle=null;
+function cardRole(card){
+ const idx=parseInt(String(card.id).split('-').pop(),10)||0;
+ return roleByHero[baseNames[idx]]||'Fighter';
+}
+function primaryRole(role){return String(role||'Fighter').split('/')[0];}
+function roleIcon(role){return roleIcons[primaryRole(role)]||'✦';}
+function cardCombatStats(card){
+ const base=rarityStats[card.rarity]||rarityStats.Common;
+ const fullRole=cardRole(card);
+ const role=primaryRole(fullRole);
+ const copies=Math.max(1,duplicateCounts[card.id]||1);
+ const boost=1+Math.min(20,copies-1)*.02;
+ let hp=base.hp,atk=base.atk;
+ if(role==='Tank'){hp*=1.25;atk*=.9;}
+ if(role==='Fighter'){hp*=1.05;atk*=1.15;}
+ if(role==='Mage'){hp*=.9;atk*=1.2;}
+ if(role==='Marksman'){hp*=.9;atk*=1.18;}
+ if(role==='Support'){hp*=1.1;atk*=.9;}
+ return {hp:Math.round(hp*boost),atk:Math.round(atk*boost),role:fullRole,primaryRole:role};
+}
+function renderFormation(){
+ for(let i=0;i<3;i++){
+  const select=$('teamSlot'+i);if(!select)continue;
+  const current=teamSlots[i]||'';
+  select.innerHTML='<option value="">— Kosong —</option>';
+  all.filter(c=>owned.has(c.id)).sort((a,b)=>{
+   const sa=cardCombatStats(a),sb=cardCombatStats(b);
+   return (sb.hp+sb.atk*5)-(sa.hp+sa.atk*5);
+  }).forEach(c=>{
+   const option=document.createElement('option');option.value=c.id;
+   option.textContent=c.name+' · '+c.rarity+' · '+cardRole(c);
+   select.appendChild(option);
+  });
+  select.value=owned.has(current)?current:'';
+  select.disabled=!!battle;
+ }
+ $('quickEquipBtn').disabled=!!battle||owned.size===0;
+ $('quickEquipBtn').style.opacity=$('quickEquipBtn').disabled?'.5':'1';
+ $('teamPreview').innerHTML='';
+ teamSlots.forEach((id,i)=>{
+  const c=all.find(x=>x.id===id&&owned.has(x.id));
+  const box=document.createElement('div');box.className='team-mini';
+  if(c){
+   const s=cardCombatStats(c);
+   box.innerHTML='<strong>'+roleIcon(s.role)+' '+c.name+'</strong><small>'+c.rarity+' · HP '+s.hp+' · ATK '+s.atk+'</small>';
+  }else box.innerHTML='<strong>Slot '+(i+1)+'</strong><small>Belum diisi</small>';
+  $('teamPreview').appendChild(box);
+ });
+}
+function setTeamSlot(index,value){
+ if(value&&teamSlots.some((id,i)=>i!==index&&id===value)){
+  toast('Kartu yang sama tidak bisa dipasang di dua slot.');renderFormation();return;
+ }
+ teamSlots[index]=value||null;
+ renderFormation();saveGame();
+}
+function quickEquipBest(){
+ if(battle){toast('Formasi terkunci saat battle.');return;}
+ const best=all.filter(c=>owned.has(c.id)).sort((a,b)=>{
+  const sa=cardCombatStats(a),sb=cardCombatStats(b);
+  return (sb.hp+sb.atk*5)-(sa.hp+sa.atk*5);
+ });
+ teamSlots.fill(null);
+ best.slice(0,3).forEach((c,i)=>teamSlots[i]=c.id);
+ renderFormation();saveGame();
+ toast('Quick Equip: kartu terbaik dipasang!');
+}
+function updateBattleUI(){
+ resetDailyIfNeeded();
+ $('ticketCount').textContent=tickets;
+ $('goldCount').textContent=gold.toLocaleString('id-ID');
+ $('npcLevel').textContent=npcLevel;
+ $('winCount').textContent=wins;$('loseCount').textContent=losses;
+ selectedBattleLevel=Math.max(1,Math.min(npcLevel,selectedBattleLevel||npcLevel));
+ const levelSelect=$('battleLevelSelect');
+ if(levelSelect){
+  const current=String(selectedBattleLevel);
+  levelSelect.innerHTML='';
+  for(let lv=1;lv<=npcLevel;lv++){
+   const opt=document.createElement('option');opt.value=String(lv);opt.textContent='Level '+lv;
+   levelSelect.appendChild(opt);
+  }
+  levelSelect.value=current;
+  levelSelect.disabled=!!battle;
+ }
+ const displayLevel=selectedBattleLevel;
+ const atk=8+Math.floor((displayLevel-1)*1.5);
+ $('npcName').textContent=displayLevel===1?'NPC Training Slime':'NPC Arena · Level '+displayLevel;
+ $('npcStats').textContent='Level terbuka: 1–'+npcLevel+' · ATK sekitar '+atk+' · jumlah musuh bervariasi';
+ $('summonBtn').textContent='✦ SUMMON ×1 · 100 GOLD / 1 TIKET';
+ $('summon10Btn').textContent='✦ SUMMON ×10 · 900 GOLD / 10 TIKET';
+ $('ticketNote').textContent='Tiket dipakai terlebih dahulu. ×10 diskon jika dibayar 900 Gold; tiket bisa dipakai sebagai pengganti summon.';
+ $('summonBtn').disabled=(tickets<1&&gold<100);
+ $('summon10Btn').disabled=!(tickets>=10|| (tickets===0&&gold>=900) || (tickets+Math.floor(gold/100)>=10));
+ $('summonBtn').style.opacity=$('summonBtn').disabled?'.55':'1';
+ $('summon10Btn').style.opacity=$('summon10Btn').disabled?'.55':'1';
+ $('dailyQuestProgress').textContent=Math.min(3,dailyWins)+' / 3 MENANG';
+ $('dailyQuestNote').textContent=dailyQuestClaimed?'Quest harian sudah diklaim. Reset besok.':'Menangkan 3 battle hari ini untuk hadiah 200 Gold + 1 tiket.';
+ $('claimDailyQuestBtn').disabled=dailyWins<3||dailyQuestClaimed;
+ $('battleBtn').textContent=battle?'🏳️ MENYERAH / AKHIRI BATTLE':'⚔️ MULAI BATTLE';
+ $('battleBtn').disabled=!battle&&!owned.size;
+ $('battleMessage').textContent=battle?'Battle sedang berlangsung. Gunakan Attack, Skill, atau Defend.':'Atur formasi lalu mulai battle. Menang memberi +1 tiket summon.';
+ $('combatBoard').style.display=battle?'block':'none';
+ $('attackAction').disabled=!battle;
+ $('skillAction').disabled=!battle;
+ $('defendAction').disabled=!battle;
+ renderFormation();
+ if(battle)renderCombat();
+}
+function summonCards(count){
+ resetDailyIfNeeded();
+ let paidWithTickets=0,paidWithGold=0;
+ if(count===1){
+  if(tickets>0){tickets--;paidWithTickets=1;}
+  else if(gold>=100){gold-=100;paidWithGold=100;}
+  else{toast('Gold tidak cukup! Summon ×1 membutuhkan 100 Gold atau 1 tiket.');return;}
+ }else if(count===10){
+  if(tickets>=10){tickets-=10;paidWithTickets=10;}
+  else if(tickets===0&&gold>=900){gold-=900;paidWithGold=900;}
+  else{
+   const useTickets=Math.min(tickets,10),remaining=10-useTickets,cost=remaining*100;
+   if(gold<cost){toast('Belum cukup Gold/tiket untuk summon ×10.');return;}
+   tickets-=useTickets;gold-=cost;paidWithTickets=useTickets;paidWithGold=cost;
+  }
+ }else{toast('Jumlah summon tidak valid.');return;}
+ const cards=[],duplicates=[];
+ for(let i=0;i<count;i++){
+  const weights=getAdjustedWeights(),total=Object.values(weights).reduce((a,b)=>a+b,0);
+  let roll=Math.random()*total,rarity='Common';
+  for(const t of tiers){roll-=weights[t.name];if(roll<0){rarity=t.name;break;}}
+  const pool=all.filter(c=>c.rarity===rarity);
+  const got=pool[Math.floor(Math.random()*pool.length)];
+  const duplicate=owned.has(got.id);
+  owned.add(got.id);duplicateCounts[got.id]=(duplicateCounts[got.id]||0)+1;
+  cards.push(got);duplicates.push(duplicate);
+ }
+ lastResult=cards[cards.length-1];
+ renderResults(cards,duplicates);updateCount();updateLuckUI();renderCards();updateBattleUI();saveGame();
+}
+function claimDailyQuest(){
+ resetDailyIfNeeded();
+ if(dailyWins<3||dailyQuestClaimed){toast('Quest belum selesai atau sudah diklaim.');return;}
+ dailyQuestClaimed=true;gold+=200;tickets+=1;
+ $('battleMessage').textContent='Quest harian selesai! +200 Gold dan +1 tiket.';
+ toast('Quest reward: +200 Gold, +1 tiket');
+ updateBattleUI();saveGame();
+}
+function startBattle(){
+ if(battle){battle=null;updateBattleUI();saveGame();toast('Battle diakhiri.');return;}
+ const chosen=teamSlots.map(id=>all.find(c=>c.id===id&&owned.has(id))).filter(Boolean);
+ if(!chosen.length){toast('Pilih kartu atau tekan Quick Equip dulu!');return;}
+ const teamCount=chosen.length,level=selectedBattleLevel;
+ const enemyNames=['Training Slime','Arena Fighter','Shadow Archer','Goblin Scout','Dark Knight','Flame Bat'];
+ // Enemy count is rolled independently and deliberately never equals the player's team size.
+ const enemyCountOptions=[1,2,3,4,5].filter(n=>n!==teamCount);
+ const enemyCount=enemyCountOptions[Math.floor(Math.random()*enemyCountOptions.length)];
+ const enemies=Array.from({length:enemyCount},(_,i)=>{
+  const name=enemyNames[(i+level-1)%enemyNames.length];
+  const hp=Math.round(58+(i%3)*9+(level-1)*13);
+  return {id:'enemy-'+i,name,slot:i,maxHp:hp,hp,
+   atk:Math.max(5,Math.round(7+(i%3)*2+(level-1)*1.4)),alive:true};
+ });
+ const players=chosen.map((card,i)=>{
+  const s=cardCombatStats(card);
+  return {id:card.id,card,role:s.role,slot:i,maxHp:s.hp,hp:s.hp,atk:s.atk,skillCd:0,guard:false};
+ });
+ battle={players,enemies,active:0,selectedEnemy:enemies[0].id,guardTeam:false,animating:false,actedThisRound:[],logs:['Level '+level+' · '+chosen.length+' hero melawan '+enemies.length+' musuh.']};
+ updateBattleUI();saveGame();
+ toast('Battle Level '+level+' dimulai · '+enemies.length+' musuh!');
+}
+function addBattleLog(text){
+ if(!battle)return;
+ battle.logs.unshift(text);
+ battle.logs=battle.logs.slice(0,6);
+}
+function alivePlayers(){return battle.players.filter(p=>p.hp>0);}
+function aliveEnemies(){return battle.enemies.filter(e=>e.hp>0);}
+function currentPlayer(){
+ if(!battle)return null;
+ return battle.players[battle.active];
+}
+function selectEnemy(id){
+ if(!battle)return;
+ const enemy=battle.enemies.find(e=>e.id===id&&e.hp>0);
+ if(enemy){battle.selectedEnemy=id;renderCombat();}
+}
+function renderCombat(){
+ if(!battle)return;
+ const enemies=$('enemyTeam'),players=$('playerTeam');
+ enemies.innerHTML='';players.innerHTML='';
+ battle.enemies.forEach(e=>{
+  const btn=document.createElement('button');
+  btn.dataset.unitId=e.id;btn.className='combat-unit enemy-unit'+(e.hp<=0?' dead':'')+(battle.selectedEnemy===e.id&&e.hp>0?' target':'');
+  btn.disabled=e.hp<=0;
+  const percent=Math.max(0,e.hp/e.maxHp*100);
+  btn.innerHTML='<strong class="unit-name"><span class="unit-avatar enemy-avatar">👾</span><span class="unit-label">'+e.name+'</span></strong><small>'+Math.max(0,e.hp)+' / '+e.maxHp+' HP · ATK '+e.atk+'</small><div class="hp-track"><div class="hp-fill" style="width:'+percent+'%"></div></div>';
+  btn.addEventListener('click',()=>selectEnemy(e.id));
+  enemies.appendChild(btn);
+ });
+ battle.players.forEach((p,i)=>{
+  const box=document.createElement('div');
+  box.dataset.unitId=p.id;box.className='combat-unit'+(p.hp<=0?' dead':'')+(battle.active===i&&p.hp>0?' active':'');
+  const percent=Math.max(0,p.hp/p.maxHp*100);
+  box.innerHTML='<strong class="unit-name"><img class="unit-avatar" src="'+p.card.imagePath+'" alt="'+p.card.name+'"><span class="unit-label">'+roleIcon(p.role)+' '+p.card.name+'</span></strong><small>'+p.role+' · '+Math.max(0,p.hp)+' / '+p.maxHp+' HP</small><div class="hp-track"><div class="hp-fill" style="width:'+percent+'%"></div></div>';
+  players.appendChild(box);
+ });
+ const active=currentPlayer();
+ $('turnIndicator').textContent=active&&active.hp>0?'Giliran: '+active.card.name+' ('+active.role+')':'Menunggu giliran';
+ $('attackAction').disabled=!active||active.hp<=0;
+ $('skillAction').disabled=!active||active.hp<=0||active.skillCd>0;
+ $('skillAction').textContent=active&&active.skillCd>0?'✨ Skill · CD '+active.skillCd:'✨ Skill';
+ $('defendAction').disabled=!active||active.hp<=0;
+ $('combatLog').innerHTML=battle.logs.map(line=>'<div>› '+line+'</div>').join('');
+}
+function targetEnemy(){
+ if(!battle)return null;
+ const selected=battle.enemies.find(e=>e.id===battle.selectedEnemy&&e.hp>0);
+ return selected||aliveEnemies()[0]||null;
+}
+
+function waitBattle(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+function battleUnitElement(id){
+ return Array.from(document.querySelectorAll('.combat-unit')).find(el=>el.dataset.unitId===String(id))||null;
+}
+async function battleMotion(id,kind,damageText,critical=false){
+ const el=battleUnitElement(id);
+ if(!el)return;
+ el.classList.remove('attacking','taking-hit','skill-flash','defending');
+ void el.offsetWidth;
+ el.classList.add(kind);
+ if(damageText){
+  const number=document.createElement('span');
+  number.className='floating-damage'+(critical?' critical':'')+(String(damageText).startsWith('+')?' heal':'');
+  number.textContent=damageText;
+  el.appendChild(number);
+  setTimeout(()=>number.remove(),900);
+ }
+ await waitBattle(kind==='skill-flash'?520:360);
+ el.classList.remove(kind);
+}
+async function enemyPhase(){
+ if(!battle)return;
+ const enemyTurnOrder=aliveEnemies().slice();
+ for(const enemy of enemyTurnOrder){
+  if(!battle)return;
+  if(enemy.hp<=0)continue;
+  const targets=alivePlayers().sort((a,b)=>a.slot-b.slot);
+  if(!targets.length){finishBattle(false);return;}
+  const target=targets[0];
+  await battleMotion(enemy.id,'attacking');
+  if(!battle)return;
+  let damage=enemy.atk;
+  if(battle.guardTeam){damage=Math.ceil(damage*.5);battle.guardTeam=false;addBattleLog('Formasi bertahan mengurangi damage!');}
+  target.hp=Math.max(0,target.hp-damage);
+  addBattleLog(enemy.name+' menyerang '+target.card.name+' sebesar '+damage+' damage.');
+  updateBattleUI();
+  await battleMotion(target.id,'taking-hit','-'+damage);
+  if(!alivePlayers().length){finishBattle(false);return;}
+ }
+}
+function nextPlayerTurn(){
+ if(!battle)return;
+ battle.actedThisRound=[];
+ const first=alivePlayers().sort((a,b)=>a.slot-b.slot)[0];
+ if(!first){finishBattle(false);return;}
+ battle.active=battle.players.findIndex(p=>p.id===first.id);
+ if(first.skillCd>0)first.skillCd--;
+}
+async function performBattleAction(action){
+ if(!battle||battle.animating)return;
+ const player=currentPlayer();
+ if(!player||player.hp<=0)return;
+ const target=targetEnemy();
+ if(action!=='defend'&&!target){finishBattle(true);return;}
+ battle.animating=true;
+ $('attackAction').disabled=$('skillAction').disabled=$('defendAction').disabled=true;
+ try{
+  if(action==='attack'){
+   await battleMotion(player.id,'attacking');
+   let damage=Math.max(1,Math.round(player.atk*(.88+Math.random()*.24)));
+   const critical=Math.random()<.1;
+   if(critical){damage=Math.round(damage*1.5);addBattleLog('CRITICAL HIT!');}
+   target.hp=Math.max(0,target.hp-damage);
+   addBattleLog(player.card.name+' menyerang '+target.name+' · '+damage+' damage.');
+   updateBattleUI();
+   await battleMotion(target.id,'taking-hit',(critical?'CRIT! ':'-')+damage,critical);
+  }else if(action==='skill'){
+   if(player.skillCd>0){toast('Skill masih cooldown!');return;}
+   player.skillCd=2;
+   await battleMotion(player.id,'skill-flash');
+   if(player.role==='Tank'){
+    const damage=Math.round(player.atk*1.25);target.hp=Math.max(0,target.hp-damage);
+    battle.guardTeam=true;addBattleLog(player.card.name+' memakai Taunt Bash · '+damage+' damage, tim terlindungi.');
+    updateBattleUI();await battleMotion(target.id,'taking-hit','-'+damage);
+   }else if(player.role==='Fighter'){
+    const damage=Math.round(player.atk*1.8);target.hp=Math.max(0,target.hp-damage);
+    addBattleLog(player.card.name+' memakai Power Strike · '+damage+' damage.');
+    updateBattleUI();await battleMotion(target.id,'taking-hit','-'+damage);
+   }else if(player.role==='Mage'){
+    const damage=Math.round(player.atk*1.05);
+    const hitList=aliveEnemies().slice();
+    hitList.forEach(e=>e.hp=Math.max(0,e.hp-damage));
+    addBattleLog(player.card.name+' memakai Arcane Burst · '+damage+' damage ke semua musuh.');
+    updateBattleUI();
+    for(const enemy of hitList){await battleMotion(enemy.id,'skill-flash','-'+damage);}
+   }else if(player.role==='Marksman'){
+    const damage=Math.round(player.atk*2.1);target.hp=Math.max(0,target.hp-damage);
+    addBattleLog(player.card.name+' memakai Precision Shot · '+damage+' damage.');
+    updateBattleUI();await battleMotion(target.id,'taking-hit','-'+damage,true);
+   }else{
+    const ally=alivePlayers().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+    const heal=Math.round(ally.maxHp*.28);ally.hp=Math.min(ally.maxHp,ally.hp+heal);
+    const damage=Math.round(player.atk*.55);target.hp=Math.max(0,target.hp-damage);
+    addBattleLog(player.card.name+' memakai Healing Light · '+ally.card.name+' pulih '+heal+' HP, '+damage+' damage.');
+    updateBattleUI();await battleMotion(ally.id,'skill-flash','+'+heal);await battleMotion(target.id,'taking-hit','-'+damage);
+   }
+  }else if(action==='defend'){
+   battle.guardTeam=true;
+   addBattleLog(player.card.name+' bertahan. Damage serangan berikutnya ke tim berkurang 50%.');
+   await battleMotion(player.id,'defending');
+  }
+  if(!battle)return;
+  if(!aliveEnemies().length){finishBattle(true);return;}
+  await waitBattle(120);
+  if(!battle)return;
+  if(!Array.isArray(battle.actedThisRound))battle.actedThisRound=[];
+  if(!battle.actedThisRound.includes(player.id))battle.actedThisRound.push(player.id);
+  const remainingPlayers=alivePlayers().filter(p=>!battle.actedThisRound.includes(p.id));
+  if(remainingPlayers.length){
+   const next=remainingPlayers.sort((a,b)=>a.slot-b.slot)[0];
+   battle.active=battle.players.findIndex(p=>p.id===next.id);
+   if(next.skillCd>0)next.skillCd--;
+   battle.animating=false;
+   updateBattleUI();saveGame();
+   return;
+  }
+  // All surviving heroes have acted: now the entire enemy team takes its turn.
+  await enemyPhase();
+  if(!battle)return;
+  if(!alivePlayers().length){finishBattle(false);return;}
+  nextPlayerTurn();
+  battle.animating=false;
+  updateBattleUI();saveGame();
+ }finally{
+  if(battle){battle.animating=false;updateBattleUI();}
+ }
+}
+
+function finishBattle(won){
+ if(!battle)return;
+ battle=null;
+ resetDailyIfNeeded();
+ if(won){
+  wins++;dailyWins++;gold+=50;
+  const previousUnlocked=npcLevel;
+  npcLevel=Math.max(npcLevel,selectedBattleLevel+1);
+  if(selectedBattleLevel===previousUnlocked)selectedBattleLevel=npcLevel;
+  let ticketText='';
+  if(!dailyFirstWinTicket){tickets++;dailyFirstWinTicket=true;ticketText=' +1 tiket (menang pertama hari ini)';}
+  const milestone=(npcLevel>previousUnlocked&&npcLevel%5===0);
+  if(milestone){tickets+=2;ticketText+=' +2 tiket bonus level';}
+  $('battleMessage').textContent='MENANG! +50 Gold'+ticketText+'. Quest harian: '+Math.min(3,dailyWins)+'/3.';
+  toast('Victory! +50 Gold'+ticketText);
+ }else{
+  losses++;gold+=15;
+  $('battleMessage').textContent='Kalah: +15 Gold. Menangkan battle untuk bonus tiket harian dan quest.';
+  toast('Kalah! +15 Gold');
+ }
+ updateBattleUI();saveGame();
+}
+window.mlrngSummon = summonCards;
+$('claimDailyQuestBtn').addEventListener('click',claimDailyQuest);
+$('battleBtn').addEventListener('click',startBattle);
+$('battleLevelSelect').addEventListener('change',e=>{
+ const requested=parseInt(e.target.value,10)||1;
+ selectedBattleLevel=Math.max(1,Math.min(npcLevel,requested));
+ updateBattleUI();saveGame();
+ toast('Level battle dipilih: '+selectedBattleLevel);
+});
+$('quickEquipBtn').addEventListener('click',quickEquipBest);
+for(let i=0;i<3;i++){
+ $('teamSlot'+i).addEventListener('change',e=>setTeamSlot(i,e.target.value));
+}
+$('attackAction').addEventListener('click',()=>performBattleAction('attack'));
+$('skillAction').addEventListener('click',()=>performBattleAction('skill'));
+$('defendAction').addEventListener('click',()=>performBattleAction('defend'));
+$('indexBtn').addEventListener('click',()=>{
+ $('indexArea').classList.toggle('open');
+ $('indexBtn').textContent=$('indexArea').classList.contains('open')?'▦ TUTUP INDEX':'▦ INDEX ('+owned.size+'/'+all.length+')';
+ if($('indexArea').classList.contains('open')){renderFilters();renderCards();}
+});
+
+function loadSaved(){
+ try{
+  all.forEach(c=>{
+   if(localStorage.getItem('mv_owned_'+c.id)==='1')owned.add(c.id);
+   const savedCount=parseInt(localStorage.getItem('mv_count_'+c.id)||'0',10);
+   if(savedCount>0)duplicateCounts[c.id]=savedCount;
+   else if(owned.has(c.id))duplicateCounts[c.id]=1;
+  });
+  try{
+   const savedTeam=JSON.parse(localStorage.getItem('mlrng_team')||'[]');
+   if(Array.isArray(savedTeam))for(let i=0;i<3;i++)teamSlots[i]=savedTeam[i]||null;
+  }catch(e){}
+  tickets=parseInt(localStorage.getItem('mlrng_tickets')||'0',10)||0;
+  gold=parseInt(localStorage.getItem('mlrng_gold')||'0',10)||0;
+  freeSummonUsed=localStorage.getItem('mlrng_free_used')==='1';
+  npcLevel=parseInt(localStorage.getItem('mlrng_npc_level')||'1',10)||1;
+  wins=parseInt(localStorage.getItem('mlrng_wins')||'0',10)||0;
+  losses=parseInt(localStorage.getItem('mlrng_losses')||'0',10)||0;
+  dailyDateKey=localStorage.getItem('mlrng_daily_date')||'';
+  dailyWins=parseInt(localStorage.getItem('mlrng_daily_wins')||'0',10)||0;
+  dailyQuestClaimed=localStorage.getItem('mlrng_daily_quest_claimed')==='1';
+  dailyFirstWinTicket=localStorage.getItem('mlrng_daily_first_ticket')==='1';
+  // Economy migration v2: new starting balance is 0 Gold and 0 tickets.
+  // Reset the previous 300 Gold migration once for existing saves too.
+  if(localStorage.getItem('mlrng_gold_economy_v2')!=='1'){
+   tickets=0;gold=0;freeSummonUsed=true;
+   localStorage.setItem('mlrng_gold_economy_v2','1');
+  }
+  // Starter hero: prevents a fresh/empty save from being unable to start.
+  // Gold and tickets remain at 0; grant one Common hero only if collection is empty.
+  if(owned.size===0){
+   const starter=all.find(c=>c.id==='Common-0');
+   if(starter){
+    owned.add(starter.id);
+    duplicateCounts[starter.id]=Math.max(1,duplicateCounts[starter.id]||1);
+    if(!teamSlots.some(Boolean))teamSlots[0]=starter.id;
+   }
+  }
+ }catch(e){}
+ resetDailyIfNeeded();
+}
+loadSaved();
+selectedBattleLevel=npcLevel;
+// Self-heal empty legacy saves: grant the starter once, set Front, then persist before rendering.
+if(owned.size===0){
+ const starter=all.find(c=>c.id==='Common-0');
+ if(starter){
+  owned.add(starter.id);
+  duplicateCounts[starter.id]=Math.max(1,duplicateCounts[starter.id]||1);
+  teamSlots[0]=starter.id;
+ }
+}
+if(!teamSlots.some(id=>id&&owned.has(id))){
+ const starter=all.find(c=>owned.has(c.id));
+ if(starter)teamSlots[0]=starter.id;
+}
+gold=Math.max(0,Number.isFinite(gold)?gold:0);
+tickets=Math.max(0,Number.isFinite(tickets)?tickets:0);
+saveGame();updateCount();updateLuckUI();renderFilters();renderCards();updateBattleUI();
+})();
+</script>
+</body>
+</html>
