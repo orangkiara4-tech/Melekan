@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mobile Legend RNG</title>
+<style>
+:root{--bg:#f6f5fb;--panel:#fff;--ink:#25223b;--muted:#89869f;--line:#e7e3f1;--purple:#8054e8;--purple2:#5f39c6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.app{max-width:480px;margin:0 auto;padding:15px 14px 28px}
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 0 15px}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--muted)}
+.logo{font-size:25px;font-weight:950;letter-spacing:-.8px}.logo span{color:var(--purple)}
+.counter{text-align:right}.counter small{display:block;color:var(--muted);font-size:11px}.counter strong{font-size:21px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 5px 18px #30205c08}
+.section-title{font-size:11px;font-weight:900;letter-spacing:1px;color:var(--muted);margin-bottom:9px}
+.result{min-height:172px;border-radius:14px;background:linear-gradient(180deg,#fbfaff,#f4efff);border:1px dashed #d9cffa;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;position:relative;overflow:hidden}
+.reveal{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%}
+.result-photo{display:block;width:105px;height:105px;object-fit:cover;border-radius:13px;margin:0 auto 8px;border:2px solid #fff;box-shadow:0 5px 18px #5c39a52a}
+.result-placeholder{width:82px;height:82px;border-radius:14px;background:#e9e1ff;display:flex;align-items:center;justify-content:center;font-size:35px;color:var(--purple);margin:0 auto 8px}
+.result-name{font-size:23px;font-weight:900;line-height:1.15}.result-sub{font-size:12px;color:var(--muted);margin-top:5px}
+.rarity-pill{display:block;width:max-content;margin:0 auto 8px;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:900}
+button{font:inherit;cursor:pointer;border:0}
+.summon{width:100%;margin-top:10px;padding:14px;border-radius:13px;background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;font-weight:900;letter-spacing:.4px;box-shadow:0 6px 18px #8054e83b;animation:pulse 2.1s infinite}
+.summon:active{transform:scale(.98)}
+.summon{position:relative;z-index:2;pointer-events:auto;cursor:pointer}
+.summon:disabled{cursor:not-allowed}
+@keyframes pulse{0%,100%{box-shadow:0 6px 18px #8054e830}50%{box-shadow:0 6px 25px #8054e875}}
+.note{text-align:center;font-size:11px;color:var(--muted);margin-top:8px}
+.rates{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;font-size:13px}
+.rate{display:flex;justify-content:space-between;gap:5px}.rate b{font-variant-numeric:tabular-nums}
+.r-common{color:#8b91a0}.r-rare{color:#2589d9}.r-epic{color:#9358d5}.r-legendary{color:#c67a20}.r-mythic{color:#dc438d}.r-secret{color:#a68b00}
+.luck-box{margin-top:14px;padding:11px;border-radius:12px;background:#faf8ff;border:1px solid #e9e1fb}
+.luck-head{display:flex;align-items:center;justify-content:space-between;color:#7048c9;font-size:12px}
+.luck-head b{font-size:16px}
+.luck-track{height:7px;background:#e8e0f7;border-radius:20px;overflow:hidden;margin:8px 0}
+#luckFill{height:100%;width:0;background:linear-gradient(90deg,#a78bfa,#8054e8);border-radius:20px;transition:width .35s ease}
+.luck-description{font-size:10px;line-height:1.4;color:var(--muted)}
+.luck-milestones{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.luck-chip{font-size:9px;font-weight:800;padding:4px 6px;border-radius:20px;background:#eee9fb;color:#796b9c}
+.luck-chip.active{background:#8054e8;color:#fff}
+
+.collection-progress{margin:0 0 12px;padding:13px 14px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 18px #30205c08}
+.collection-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:850;margin-bottom:8px}
+.collection-top span{color:var(--purple);font-variant-numeric:tabular-nums}
+.collection-track{height:9px;background:#eeeaf7;border-radius:20px;overflow:hidden}
+#collectionFill{height:100%;width:0;background:linear-gradient(90deg,#8054e8,#c18bff);border-radius:20px;transition:width .3s ease}
+.collection-caption{font-size:10px;color:var(--muted);margin-top:7px}
+.card-status{font-size:9px;color:var(--muted);margin:5px 0;font-weight:700}
+
+.index-btn{width:100%;border-radius:13px;background:#eee9fb;color:#5e43a2;padding:13px;font-weight:900;margin-bottom:12px}
+.index-area{display:none}.index-area.open{display:block}
+.filters{display:flex;gap:6px;overflow:auto;padding:1px 0 9px}
+.filter{white-space:nowrap;background:#f0eef7;color:#6c6686;padding:7px 10px;border-radius:30px;font-size:11px;font-weight:800}
+.filter.active{background:#8054e8;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:7px;text-align:center;min-width:0;animation:pop .3s ease both}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+.card.locked{opacity:.66;background:#faf9fc}
+.card-image{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:9px;background:linear-gradient(135deg,#f0ecfb,#e5e0f4);display:flex;align-items:center;justify-content:center;color:#a39abf;font-size:28px;overflow:hidden}
+.card-image img{width:100%;height:100%;object-fit:cover}
+.card-rarity{font-size:9px;font-weight:900;letter-spacing:.4px;margin:7px 0 3px}
+.card-name{font-size:11px;font-weight:800;line-height:1.2;min-height:27px;overflow-wrap:anywhere}
+.card-status{font-size:9px;color:var(--muted);margin:5px 0}
+.empty{grid-column:1/-1;text-align:center;padding:24px 10px;color:var(--muted);font-size:13px}
+.footer{text-align:center;color:#aaa5bd;font-size:10px;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#28223e;color:#fff;padding:10px 15px;border-radius:30px;font-size:12px;box-shadow:0 5px 20px #0002;display:none;z-index:10;max-width:90vw}
+.spark{position:absolute;pointer-events:none;font-size:20px;animation:spark .8s ease-out forwards}
+@keyframes spark{0%{opacity:0;transform:translate(0,0) scale(.5)}25%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.4) rotate(55deg)}}
+
+.formation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.formation-slot{display:flex;flex-direction:column;gap:6px;background:#faf8ff;border:1px solid var(--line);border-radius:11px;padding:8px;min-width:0}
+.formation-slot span{font-size:9px;font-weight:900;color:#6f54b6;text-align:center}
+.formation-slot select{width:100%;min-width:0;border:1px solid #ddd5f2;border-radius:8px;padding:8px 4px;background:#fff;color:var(--ink);font-size:10px;font-weight:700}
+.quick-equip{background:linear-gradient(135deg,#3b9b7a,#21785d)!important;margin-top:8px}
+.team-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
+.team-mini{border:1px solid var(--line);background:#fbfaff;border-radius:10px;padding:7px;text-align:center;min-width:0}
+.team-mini strong{display:block;font-size:10px;overflow-wrap:anywhere}
+.team-mini small{display:block;font-size:9px;color:var(--muted);margin-top:3px}
+.divider-line{height:1px;background:var(--line);margin:16px 0}
+.combat-board{margin-top:12px;border:1px solid #e7e0f4;border-radius:14px;padding:10px;background:linear-gradient(180deg,#fcfbff,#f6f1ff)}
+.combat-label{font-size:9px;font-weight:900;letter-spacing:.8px;color:#82769f;margin:3px 0 7px}
+.combat-enemies,.combat-players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.combat-unit{border:1px solid #e5def2;border-radius:10px;background:#fff;padding:7px 5px;text-align:center;min-width:0;color:var(--ink)}
+.combat-unit.target{border:2px solid #df684d;background:#fff4f0}
+.combat-unit.active{border:2px solid #8054e8;background:#f3edff}
+.combat-unit.dead{opacity:.4;filter:grayscale(1)}
+.combat-unit strong{display:block;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+.combat-unit small{display:block;font-size:9px;color:var(--muted);margin:3px 0}
+.hp-track{height:6px;border-radius:10px;background:#eeeaf4;overflow:hidden;margin-top:5px}
+.hp-fill{height:100%;background:linear-gradient(90deg,#54bd86,#2b9a66);transition:width .25s}
+.enemy-unit{width:100%;cursor:pointer}
+.turn-indicator{margin:10px 0;padding:8px;border-radius:9px;background:#eae2ff;color:#6543b3;text-align:center;font-size:11px;font-weight:900}
+.combat-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.action-btn{padding:11px 5px;border-radius:10px;background:#8054e8;color:#fff;font-size:11px;font-weight:900}
+.action-btn.skill{background:#b94ec9}
+.action-btn.defend{background:#4189bd}
+.action-btn:disabled{opacity:.4;cursor:not-allowed}
+.combat-log{margin-top:9px;min-height:54px;max-height:120px;overflow:auto;padding:8px;border-radius:9px;background:#28223e;color:#f6f0ff;font-size:10px;line-height:1.5}
+.combat-log div+div{margin-top:3px}
+
+@media(max-width:360px){.app{padding:12px 10px}.logo{font-size:22px}.panel{padding:11px}.card-name{font-size:10px}}
+
+
+.battle-status{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:12px}
+.daily-quest{background:#f8f5ff;border:1px solid #e7defd;border-radius:13px;padding:11px;margin:0 0 12px}
+.daily-quest-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px}
+.daily-quest .note{margin:6px 0}
+.daily-quest button{width:100%;border:0;border-radius:10px;padding:10px;font-weight:800;background:#8054e8;color:white}
+.daily-quest button:disabled{opacity:.45}
+@media(max-width:390px){.battle-status{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.battle-status>div{background:#f7f4ff;border-radius:10px;padding:9px;text-align:center}
+.battle-status small{display:block;color:var(--muted);font-size:9px;font-weight:800}
+.battle-status strong{display:block;font-size:18px;margin-top:3px}
+.npc-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fbfaff}
+.npc-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:12px;background:#eee8ff;font-size:26px}
+.result.multi-result{display:block;text-align:left}
+.multi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.multi-item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;min-width:0}
+.multi-item .result-photo{width:65px;height:65px}
+.multi-item .rarity-pill{font-size:9px;margin-bottom:5px}
+.multi-item .result-name{font-size:12px;overflow-wrap:anywhere}
+.multi-item .result-sub{font-size:10px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div><div class="eyebrow">MOBILE LEGEND HERO RNG</div><div class="logo">MOBILE <span>LEGEND RNG</span></div></div>
+  <div class="counter"><small>INDEX</small><strong><span id="ownedCount">0</span><span style="color:#aaa;font-size:13px"> / 318</span></strong></div>
+</header>
+
+<section class="panel">
+  <div class="section-title">SUMMON RESULT</div>
+  <div class="result" id="result">
+    <div><div class="result-placeholder">✦</div><div class="result-name">Ready to Summon</div><div class="result-sub">Tekan tombol di bawah</div></div>
+  </div>
+  <button class="summon" id="summonBtn" onclick="window.mlrngSummon && window.mlrngSummon(1)">✦ SUMMON ×1 · 100 GOLD / 1 TIKET</button>
+  <button class="summon" id="summon10Btn" onclick="window.mlrngSummon && window.mlrngSummon(10)" style="background:linear-gradient(135deg,#30254f,#58418c);animation:none">✦ SUMMON ×10 · 900 GOLD / 10 TIKET</button>
+  <div class="note" id="ticketNote">Gunakan Gold atau tiket. Mulai dengan 1 hero Common gratis. Gold dan tiket awal tetap 0; dapatkan Gold dari battle.</div>
+</section>
+
+<section class="panel" id="battlePanel">
+  <div class="section-title">TEAM FORMATION</div>
+  <div class="battle-status">
+    <div><small>LEVEL NPC</small><strong id="npcLevel">1</strong></div>
+    <div><small>GOLD</small><strong id="goldCount">0</strong></div>
+    <div><small>TIKET</small><strong id="ticketCount">0</strong></div>
+    <div><small>WIN / LOSE</small><strong><span id="winCount">0</span> / <span id="loseCount">0</span></strong></div>
+  </div>
+  <div class="daily-quest">
+    <div class="daily-quest-head"><span>📜 QUEST HARIAN</span><span id="dailyQuestProgress">0 / 3 MENANG</span></div>
+    <div class="note" id="dailyQuestNote">Menangkan 3 battle hari ini untuk hadiah 200 Gold + 1 tiket.</div>
+    <button id="claimDailyQuestBtn" disabled>🎁 CLAIM REWARD · 200 GOLD + 1 TIKET</button>
+  </div>
+  <div class="formation-grid">
+    <label class="formation-slot"><span>🛡️ FRONT</span><select id="teamSlot0"><option value="">— Kosong —</option></select></label>
+    <label class="formation-slot"><span>⚔️ MIDDLE</span><select id="teamSlot1"><option value="">— Kosong —</option></select></label>
+    <label class="formation-slot"><span>🏹 BACK</span><select id="teamSlot2"><option value="">— Kosong —</option></select></label>
+  </div>
+  <button class="summon quick-equip" id="quickEquipBtn" style="animation:none">⚡ QUICK EQUIP · KARTU TERBAIK</button>
+  <div class="note" id="teamNote">Pilih hingga 3 kartu milikmu. Formasi depan akan menerima serangan lebih dulu.</div>
+  <div class="team-preview" id="teamPreview"></div>
+  <div class="divider-line"></div>
+  <div class="section-title">TURN-BASED ARENA</div>
+  <div class="npc-card">
+    <div class="npc-icon">⚔️</div>
+    <div><strong id="npcName">NPC Training Slime</strong><div class="note" id="npcStats">Pilih tim lalu mulai battle</div></div>
+  </div>
+  <div class="combat-board" id="combatBoard" style="display:none">
+    <div class="combat-label">TIM MUSUH · TAP TARGET</div>
+    <div class="combat-enemies" id="enemyTeam"></div>
+    <div class="combat-label">TIM KAMU</div>
+    <div class="combat-players" id="playerTeam"></div>
+    <div class="turn-indicator" id="turnIndicator">Giliran pemain</div>
+    <div class="combat-actions">
+      <button class="action-btn" id="attackAction">⚔️ Attack</button>
+      <button class="action-btn skill" id="skillAction">✨ Skill</button>
+      <button class="action-btn defend" id="defendAction">🛡️ Defend</button>
+    </div>
+    <div class="combat-log" id="combatLog">Battle dimulai!</div>
+  </div>
+  <button class="summon" id="battleBtn" style="background:linear-gradient(135deg,#db6b38,#a43d32);animation:none">⚔️ MULAI BATTLE</button>
+  <div class="note" id="battleMessage">Menang battle untuk mendapat +1 tiket summon.</div>
+</section>
+
+<section class="panel">
+  <div class="section-title">DROP RATE <span style="font-weight:600;letter-spacing:0">(berubah sesuai Luck)</span></div>
+  <div class="rates">
+    <div class="rate"><span class="r-common">Common</span><b id="rateCommon">60.00%</b></div>
+    <div class="rate"><span class="r-rare">Rare</span><b id="rateRare">25.00%</b></div>
+    <div class="rate"><span class="r-epic">Epic</span><b id="rateEpic">10.00%</b></div>
+    <div class="rate"><span class="r-legendary">Legendary</span><b id="rateLegendary">4.00%</b></div>
+    <div class="rate"><span class="r-mythic">Mythic</span><b id="rateMythic">0.90%</b></div>
+    <div class="rate"><span class="r-secret">Secret</span><b id="rateSecret">0.10%</b></div>
+  </div>
+  <div class="luck-box" id="luckBox">
+    <div class="luck-head"><strong>✦ LUCK</strong><b id="luckValue">+0%</b></div>
+    <div class="luck-track"><div id="luckFill"></div></div>
+    <div class="luck-description" id="luckDescription">Kumpulkan 5 kartu unik dalam satu tier untuk mendapat +5% Luck.</div>
+    <div class="luck-milestones" id="luckMilestones"></div>
+  </div>
+</section>
+
+<section class="collection-progress">
+  <div class="collection-top"><strong>COLLECTION PROGRESS</strong><span id="collectionText">0 / 318 (0%)</span></div>
+  <div class="collection-track"><div id="collectionFill"></div></div>
+  <div class="collection-caption">Koleksi unik yang sudah kamu dapatkan</div>
+</section>
+
+<button class="index-btn" id="indexBtn">▦ INDEX <span id="indexCount">(0/318)</span></button>
+
+<section class="index-area" id="indexArea">
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <strong>Character Index</strong><span style="font-size:11px;color:var(--muted)">Pilih tier</span>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="cardGrid"></div>
+  </section>
+</section>
+<div class="footer">Mobile Legend RNG · Foto karakter disiapkan oleh pembuat game.</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+const baseNames = ['Layla','Miya','Freya','Eudora','Nana','Angela','Zhuxin','Kadita','Hirara','Selena','Alice','Aurora','Beatrix','Benedetta','Carmilla','Chang\'e','Cici','Edith','Esmeralda','Fanny','Floryn','Guinevere','Hanabi','Hilda','Irithel','Ixia','Joy','Kagura','Kalea','Karina','Karrie','Kimmy','Lesley','Lolita','Lunox','Luo Yi','Lylia','Masha','Mathilda','Melissa','Natalia','Novaria','Obsidia','Odette','Pharsa','Rafaela','Ruby','Silvanna','Valentina','Vexana','Wanwan','Yve','Zetian'];
+const tiers = [
+  {name:'Common',suffix:'',color:'#8b91a0',weight:600,chance:'3/5'},
+  {name:'Rare',suffix:' Rare',color:'#2589d9',weight:250,chance:'1/4'},
+  {name:'Epic',suffix:' Epic',color:'#9358d5',weight:100,chance:'1/10'},
+  {name:'Legendary',suffix:' Legend',color:'#c67a20',weight:40,chance:'1/25'},
+  {name:'Mythic',suffix:' Maid',color:'#dc438d',weight:9,chance:'9/1000'},
+  {name:'Secret',suffix:' Pantai',color:'#a68b00',weight:1,chance:'1/1000'}
+];
+const all = tiers.flatMap(t => baseNames.map((base,i)=>({
+  id:t.name+'-'+i,name:base+t.suffix,rarity:t.name,color:t.color,weight:t.weight,chance:t.chance,
+  imagePath:'images/'+base.toLowerCase()+'-'+t.name.toLowerCase()+'.jpg'
+})));
+const owned = new Set();
+const duplicateCounts = {};
+let activeTier = 'All';
+let lastResult = null;
+const $ = id => document.getElementById(id);
+const grid=$('cardGrid'), filters=$('filters'), result=$('result');
+
+function toast(message){
+ const el=$('toast');el.textContent=message;el.style.display='block';
+ clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',2200);
+}
+function updateCount(){
+ const percent=Math.round(owned.size/all.length*100);
+ $('ownedCount').textContent=owned.size;
+ document.querySelector('.counter strong span[style]').textContent=' / '+all.length;
+ $('indexCount').textContent='('+owned.size+'/'+all.length+')';
+ $('collectionText').textContent=owned.size+' / '+all.length+' ('+percent+'%)';
+ $('collectionFill').style.width=percent+'%';
+}
+function ownedCountForTier(tierName){
+ return all.filter(c=>c.rarity===tierName&&owned.has(c.id)).length;
+}
+function getLuckPercent(){
+ return Math.floor(owned.size/5)*5;
+}
+function getAdjustedWeights(){
+ const luck=getLuckPercent()/100;
+ const commonBase=600;
+ const boost=1+luck;
+ return {
+  Common:commonBase,
+  Rare:250*boost,
+  Epic:100*boost,
+  Legendary:40*boost,
+  Mythic:9*boost,
+  Secret:1*boost
+ };
+}
+function updateLuckUI(){
+ const luck=getLuckPercent();
+ const progress=owned.size%5;
+ $('luckValue').textContent='+'+luck+'%';
+ $('luckFill').style.width=(progress/5*100)+'%';
+ $('luckDescription').textContent='Setiap 5 kartu unik yang kamu koleksi dari tier mana pun memberi +5% Luck. Luck meningkatkan peluang rarity tinggi; tidak ada batas maksimum Luck.';
+ const milestone=$('luckMilestones');
+ milestone.innerHTML='';
+ const chip=document.createElement('span');
+ chip.className='luck-chip'+(progress===0&&owned.size>0?' active':'');
+ chip.textContent=progress+'/5 kartu menuju +5% Luck berikutnya';
+ milestone.appendChild(chip);
+ updateRatesUI();
+}
+function updateRatesUI(){
+ const weights=getAdjustedWeights();
+ const total=Object.values(weights).reduce((a,b)=>a+b,0);
+ const ids={Common:'rateCommon',Rare:'rateRare',Epic:'rateEpic',Legen
